@@ -1,0 +1,86 @@
+# Generative Modeling Platform - Base Configuration
+# Copyright (c) 2026 Abdulaziz Alqudimi
+
+project_name: "VAE-Generative-Platform"
+experiment_name: "default_experiment"
+output_dir: "experiments"
+seed: 42
+
+# Dataset Settings
+dataset:
+  name: "custom_dataset"
+  root_path: "data/images"
+  format: ["png", "jpg", "jpeg", "webp"]
+  validation_split: 0.1
+  test_split: 0.1
+  image_size: 128
+  num_channels: 3
+
+# Data Loading Settings
+dataloader:
+  batch_size: 64
+  num_workers: 4
+  pin_memory: true
+  shuffle: true
+  drop_last: true
+
+# Preprocessing & Augmentation
+preprocessing:
+  center_crop: true
+  normalize: true
+  augmentation:
+    horizontal_flip: true
+    random_rotation: 10
+    color_jitter:
+      brightness: 0.2
+      contrast: 0.2
+      saturation: 0.2
+      hue: 0.1
+    gaussian_noise: 0.05
+
+# Model Architecture
+model:
+  type: "VAE" # VAE, Beta-VAE, CVAE, VQ-VAE
+  latent_dim: 128
+  hidden_dims: [32, 64, 128, 256, 512]
+  beta: 1.0 # For Beta-VAE
+  kl_annealing:
+    enabled: true
+    start_epoch: 0
+    end_epoch: 10
+    min_beta: 0.0
+    max_beta: 1.0
+
+# Training Settings
+training:
+  epochs: 50
+  learning_rate: 0.001
+  weight_decay: 0.0001
+  optimizer: "Adam"
+  lr_scheduler:
+    type: "ReduceLROnPlateau"
+    patience: 5
+    factor: 0.5
+  mixed_precision: true
+  gradient_clipping: 1.0
+  early_stopping:
+    patience: 10
+    min_delta: 0.001
+
+# Logging & Experiment Tracking
+logging:
+  tensorboard: true
+  wandb: false
+  log_interval: 100
+  save_interval: 5
+  vis_interval: 5
+
+# Evaluation
+evaluation:
+  metrics: ["mse", "fid", "is"]
+  num_samples_for_fid: 5000
+
+# Generation
+generation:
+  num_samples: 16
+  interpolation_steps: 10

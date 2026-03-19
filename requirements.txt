@@ -1,0 +1,11 @@
+hydra-core
+omegaconf
+pytest
+pillow
+numpy
+scipy
+scikit-learn
+matplotlib
+seaborn
+torch
+torchvision

@@ -1,0 +1,47 @@
+# --- Python Environment ---
+venv/
+.venv/
+env/
+bin/
+lib/
+share/
+include/
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+
+# --- Project Specific (Data & Outputs) ---
+data/
+datasets/raw/
+experiments/
+outputs/
+inference_outputs/
+evaluation_results/
+visualizations/
+*.pt
+*.pth
+*.ckpt
+*.h5
+*.onnx
+
+# --- Logs & Tracking ---
+logs/
+*.log
+.tensorboard/
+wandb/
+
+# --- OS & IDE ---
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# --- Distribution ---
+dist/
+build/
+*.egg-info/
+*.zip
+*.tar.gz
