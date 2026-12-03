@@ -1,7 +1,6 @@
 import os
 import glob
-import torch
-from torch.utils.data import Dataset, DataLoader, random_split
+from torch.utils.data import DataLoader, Dataset
 from torchvision import transforms
 from PIL import Image
 import numpy as np
@@ -91,8 +90,6 @@ class DataManager:
         """
         اكتشاف التسميات من أسماء المجلدات أو ملف تسميات.
         """
-        root_path = self.dataset_config['root_path']
-        
         # محاولة اكتشاف التسميات من هيكل المجلدات
         labels = []
         label_map = {}
@@ -114,28 +111,83 @@ class DataManager:
         
         return None
 
+    @staticmethod
+    def _can_stratify(labels: Optional[List[int]], test_size: Any) -> bool:
+        """Return whether a split can preserve every class in both partitions."""
+        if not labels or len(set(labels)) < 2:
+            return False
+
+        class_counts = [labels.count(label) for label in set(labels)]
+        sample_count = len(labels)
+        if isinstance(test_size, int):
+            test_count = test_size
+        else:
+            test_count = int(np.ceil(float(test_size) * sample_count))
+        train_count = sample_count - test_count
+        class_count = len(class_counts)
+
+        return (
+            min(class_counts) >= 2
+            and test_count >= class_count
+            and train_count >= class_count
+        )
+
     def _split_data(self) -> Tuple[List[str], List[str], List[str]]:
         """
-        تقسيم البيانات إلى مجموعات التدريب والتحقق والاختبار.
+        Split data into train, validation, and test sets.
+
+        Stratification is used when labels and partition sizes make it valid;
+        otherwise, the method falls back to the original random split instead
+        of allowing scikit-learn to fail on small or sparse datasets.
         """
         val_split = self.dataset_config.get('validation_split', 0.1)
         test_split = self.dataset_config.get('test_split', 0.1)
-        
-        # التقسيم الأول: فصل مجموعة الاختبار
+        seed = self.config.get('seed', 42)
+        path_to_label = dict(zip(self.image_paths, self.labels or []))
+        all_labels = (
+            [path_to_label[path] for path in self.image_paths]
+            if self.labels
+            else None
+        )
+
+        test_stratify = (
+            all_labels if self._can_stratify(all_labels, test_split) else None
+        )
+        if all_labels and test_stratify is None:
+            logging.warning(
+                "Falling back to random test split: stratification is not feasible"
+            )
         train_val_paths, test_paths = train_test_split(
             self.image_paths,
             test_size=test_split,
-            random_state=self.config.get('seed', 42)
+            random_state=seed,
+            stratify=test_stratify,
         )
-        
-        # التقسيم الثاني: فصل مجموعات التدريب والتحقق
+
+        train_val_labels = (
+            [path_to_label[path] for path in train_val_paths] if self.labels else None
+        )
+        val_ratio = val_split / (1 - test_split)
+        val_stratify = (
+            train_val_labels
+            if self._can_stratify(train_val_labels, val_ratio)
+            else None
+        )
+        if train_val_labels and val_stratify is None:
+            logging.warning(
+                "Falling back to random validation split: stratification is not feasible"
+            )
         train_paths, val_paths = train_test_split(
             train_val_paths,
-            test_size=val_split / (1 - test_split),
-            random_state=self.config.get('seed', 42)
+            test_size=val_ratio,
+            random_state=seed,
+            stratify=val_stratify,
         )
-        
-        logging.info(f"تقسيم البيانات: Train={len(train_paths)}, Val={len(val_paths)}, Test={len(test_paths)}")
+
+        logging.info(
+            f"تقسيم البيانات: Train={len(train_paths)}, Val={len(val_paths)}, "
+            f"Test={len(test_paths)}"
+        )
         return train_paths, val_paths, test_paths
 
     def _split_labels(self) -> Tuple[Optional[List[int]], Optional[List[int]], Optional[List[int]]]:
